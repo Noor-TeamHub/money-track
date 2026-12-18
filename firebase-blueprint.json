@@ -1,0 +1,164 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered MoneyTrack user profile, ban status, and savings/activity summary stored in backend.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "User email address (0-120 chars)" },
+        "displayName": { "type": "string", "description": "User display name (0-80 chars)" },
+        "banned": { "type": "boolean", "description": "Whether account is banned by owner" },
+        "banReason": { "type": "string", "description": "Optional ban reason (0-200 chars)" },
+        "ownerNotes": { "type": "string", "description": "Owner-only setup notes (0-300 chars)" },
+        "savingsGoalCents": { "type": "integer", "description": "Target savings goal in cents" },
+        "totalIncomeCents": { "type": "integer", "description": "Total recorded income in cents" },
+        "totalExpenseCents": { "type": "integer", "description": "Total recorded expense in cents" },
+        "transactionCount": { "type": "integer", "description": "Number of transactions" },
+        "paymentCount": { "type": "integer", "description": "Number of scheduled payments" },
+        "personalTrackCount": { "type": "integer", "description": "Number of personal tracks" },
+        "personalSavedCents": { "type": "integer", "description": "Total saved across personal tracks in cents" },
+        "lastActiveEpochMs": { "type": "integer", "description": "Last active timestamp in epoch ms" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["email", "displayName", "banned", "banReason", "ownerNotes", "savingsGoalCents", "totalIncomeCents", "totalExpenseCents", "transactionCount", "paymentCount", "personalTrackCount", "personalSavedCents", "lastActiveEpochMs", "createdAt", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "A scheduled or recurring bill/income payment owned by a user.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Display title (1-80 chars)" },
+        "amountCents": { "type": "integer", "description": "Positive amount in minor currency units (cents)" },
+        "dueDay": { "type": "integer", "description": "Day of month due (1-31)" },
+        "frequency": { "type": "string", "enum": ["MONTHLY", "WEEKLY", "YEARLY", "ONE_TIME"] },
+        "categoryId": { "type": "string", "description": "Category ID reference" },
+        "kind": { "type": "string", "enum": ["EXPENSE", "INCOME"] },
+        "paid": { "type": "boolean", "description": "Whether current cycle payment is settled" },
+        "notes": { "type": "string", "description": "Optional notes (0-300 chars)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["title", "amountCents", "dueDay", "frequency", "categoryId", "kind", "paid", "notes", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A recorded expense or income ledger entry.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Merchant or description (1-80 chars)" },
+        "amountCents": { "type": "integer", "description": "Positive amount in cents" },
+        "type": { "type": "string", "enum": ["EXPENSE", "INCOME"] },
+        "categoryId": { "type": "string", "description": "Category ID reference" },
+        "paymentMethod": { "type": "string", "enum": ["CARD", "CASH", "BANK", "TRANSFER", "OTHER"] },
+        "dateEpochMs": { "type": "integer", "description": "Transaction date in epoch milliseconds" },
+        "notes": { "type": "string", "description": "Optional notes (0-300 chars)" },
+        "linkedPaymentId": { "type": "string", "description": "Optional linked scheduled payment ID" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["title", "amountCents", "type", "categoryId", "paymentMethod", "dateEpochMs", "notes", "createdAt", "updatedAt"]
+    },
+    "PersonalTrack": {
+      "title": "PersonalTrack",
+      "description": "A personal savings goal or money task tracked by a user.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Track title (1-80 chars)" },
+        "targetCents": { "type": "integer", "description": "Target savings/task amount in cents" },
+        "savedCents": { "type": "integer", "description": "Amount saved so far in cents" },
+        "notes": { "type": "string", "description": "Optional notes (0-300 chars)" },
+        "done": { "type": "boolean", "description": "Whether personal track task is completed" },
+        "dueDateEpochMs": { "type": "integer", "description": "Target due date epoch ms (0 if none)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["title", "targetCents", "savedCents", "notes", "done", "dueDateEpochMs", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "A spending or income classification category.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Category display name (1-40 chars)" },
+        "kind": { "type": "string", "enum": ["EXPENSE", "INCOME"] },
+        "iconKey": { "type": "string", "description": "Icon identifier (1-32 chars)" },
+        "colorHex": { "type": "string", "description": "Hex color string (#RRGGBB)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["name", "kind", "iconKey", "colorHex", "createdAt", "updatedAt"]
+    },
+    "Budget": {
+      "title": "Budget",
+      "description": "A spending cap for a specific category.",
+      "type": "object",
+      "properties": {
+        "categoryId": { "type": "string", "description": "Category ID reference" },
+        "limitCents": { "type": "integer", "description": "Positive budget limit in cents" },
+        "period": { "type": "string", "enum": ["MONTHLY", "WEEKLY"] },
+        "alertThresholdPct": { "type": "integer", "description": "Alert threshold percentage (50-100)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["categoryId", "limitCents", "period", "alertThresholdPct", "createdAt", "updatedAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User application settings and backup tracking metadata.",
+      "type": "object",
+      "properties": {
+        "currencyCode": { "type": "string", "description": "3-letter ISO currency code" },
+        "autoBackupReminderEnabled": { "type": "boolean", "description": "Show 30-day Dashboard backup reminder banner" },
+        "lastBackupEpochMs": { "type": "integer", "description": "Epoch milliseconds of last backup, or 0 if never" },
+        "firstActivityEpochMs": { "type": "integer", "description": "Epoch milliseconds when tracking started" },
+        "reminderDaysInterval": { "type": "integer", "description": "Days before auto-backup reminder triggers (7-90)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["currencyCode", "autoBackupReminderEnabled", "lastBackupEpochMs", "firstActivityEpochMs", "reminderDaysInterval", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin role assignment.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Server-managed admin registry."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Registered user profiles, ban status, and savings/activity summary."
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "User-scoped scheduled and recurring payments."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "User-scoped income and expense transactions."
+    },
+    "/users/{userId}/personal_tracks/{trackId}": {
+      "schema": { "$ref": "#/entities/PersonalTrack" },
+      "description": "User-scoped personal savings and money tracking tasks."
+    },
+    "/users/{userId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "User-scoped categories."
+    },
+    "/users/{userId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/Budget" },
+      "description": "User-scoped category budgets."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User-scoped settings document (doc id 'preferences')."
+    }
+  }
+}

@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">MoneyTrack</string>
+    <string name="cd_vault_banner">MoneyTrack ledger artwork</string>
+    <string name="auth_tagline">Payments, budgets, and portable JSON backups</string>
+    <string name="auth_card_title">Your private financial ledger</string>
+    <string name="auth_feature_sync_title">Cloud-Synced &amp; Private</string>
+    <string name="auth_feature_sync_desc">Payments, transactions, categories, and budgets tied to your Google account.</string>
+    <string name="auth_feature_backup_title">One-Tap JSON Backup &amp; Restore</string>
+    <string name="auth_feature_backup_desc">Export dated MoneyTrack snapshots and validate before restoring.</string>
+    <string name="auth_feature_csv_title">CSV Spreadsheet Export</string>
+    <string name="auth_feature_csv_desc">Download clean transaction &amp; payment tables anytime.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_ledger">Ledger</string>
+    <string name="nav_budgets">Budgets</string>
+    <string name="nav_settings">Settings</string>
+    <string name="support_email">sibtainhaider2777@gmail.com</string>
+    <string name="support_title">Help &amp; Support</string>
+    <string name="support_subtitle">Need help or have questions? Reach out to our support team.</string>
+    <string name="support_email_action">Email Support</string>
+    <string name="support_copy_action">Copy Email</string>
+</resources>

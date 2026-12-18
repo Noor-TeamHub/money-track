@@ -1,0 +1,6 @@
+{
+  "name": "MoneyTrack",
+  "description": "Personal expense, payment, category, and budget tracker with JSON backup, restore, and CSV export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

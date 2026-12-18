@@ -1,0 +1,262 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'faizanikaseem@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isNotBanned() {
+      return !exists(/databases/$(database)/documents/users/$(request.auth.uid)) ||
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.banned == false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCreateTimestamps(data) {
+      return data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidUpdateTimestamps(data, prev) {
+      return data.createdAt == prev.createdAt &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.email is string && data.email.size() <= 120 &&
+             data.displayName is string && data.displayName.size() <= 80 &&
+             data.banned is bool &&
+             data.banReason is string && data.banReason.size() <= 200 &&
+             data.ownerNotes is string && data.ownerNotes.size() <= 300 &&
+             data.savingsGoalCents is int && data.savingsGoalCents >= 0 && data.savingsGoalCents <= 100000000000 &&
+             data.totalIncomeCents is int && data.totalIncomeCents >= 0 && data.totalIncomeCents <= 100000000000 &&
+             data.totalExpenseCents is int && data.totalExpenseCents >= 0 && data.totalExpenseCents <= 100000000000 &&
+             data.transactionCount is int && data.transactionCount >= 0 && data.transactionCount <= 1000000 &&
+             data.paymentCount is int && data.paymentCount >= 0 && data.paymentCount <= 1000000 &&
+             data.personalTrackCount is int && data.personalTrackCount >= 0 && data.personalTrackCount <= 1000000 &&
+             data.personalSavedCents is int && data.personalSavedCents >= 0 && data.personalSavedCents <= 100000000000 &&
+             data.lastActiveEpochMs is int && data.lastActiveEpochMs >= 0;
+    }
+
+    function isValidPayment(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.amountCents is int && data.amountCents > 0 && data.amountCents <= 100000000000 &&
+             data.dueDay is int && data.dueDay >= 1 && data.dueDay <= 31 &&
+             data.frequency is string && data.frequency in ['MONTHLY', 'WEEKLY', 'YEARLY', 'ONE_TIME'] &&
+             isValidId(data.categoryId) &&
+             data.kind is string && data.kind in ['EXPENSE', 'INCOME'] &&
+             data.paid is bool &&
+             data.notes is string && data.notes.size() <= 300;
+    }
+
+    function isValidTransaction(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.amountCents is int && data.amountCents > 0 && data.amountCents <= 100000000000 &&
+             data.type is string && data.type in ['EXPENSE', 'INCOME'] &&
+             isValidId(data.categoryId) &&
+             data.paymentMethod is string && data.paymentMethod in ['CARD', 'CASH', 'BANK', 'TRANSFER', 'OTHER'] &&
+             data.dateEpochMs is int && data.dateEpochMs >= 0 &&
+             data.notes is string && data.notes.size() <= 300 &&
+             (!('linkedPaymentId' in data) || (isValidId(data.linkedPaymentId)));
+    }
+
+    function isValidPersonalTrack(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.targetCents is int && data.targetCents >= 0 && data.targetCents <= 100000000000 &&
+             data.savedCents is int && data.savedCents >= 0 && data.savedCents <= 100000000000 &&
+             data.notes is string && data.notes.size() <= 300 &&
+             data.done is bool &&
+             data.dueDateEpochMs is int && data.dueDateEpochMs >= 0;
+    }
+
+    function isValidCategory(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+             data.kind is string && data.kind in ['EXPENSE', 'INCOME'] &&
+             data.iconKey is string && data.iconKey.size() >= 1 && data.iconKey.size() <= 32 &&
+             data.colorHex is string && data.colorHex.size() >= 7 && data.colorHex.size() <= 9 &&
+             data.colorHex.matches('^#[0-9a-fA-F]{6,8}$');
+    }
+
+    function isValidBudget(data) {
+      return isValidId(data.categoryId) &&
+             data.limitCents is int && data.limitCents > 0 && data.limitCents <= 100000000000 &&
+             data.period is string && data.period in ['MONTHLY', 'WEEKLY'] &&
+             data.alertThresholdPct is int && data.alertThresholdPct >= 50 && data.alertThresholdPct <= 100;
+    }
+
+    function isValidSettings(data) {
+      return data.currencyCode is string && data.currencyCode.size() == 3 &&
+             data.currencyCode in ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'INR', 'JPY'] &&
+             data.autoBackupReminderEnabled is bool &&
+             data.lastBackupEpochMs is int && data.lastBackupEpochMs >= 0 &&
+             data.firstActivityEpochMs is int && data.firstActivityEpochMs >= 0 &&
+             data.reminderDaysInterval is int && data.reminderDaysInterval >= 7 && data.reminderDaysInterval <= 90;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isOwner(adminId) || isAdmin();
+      allow list, create, update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+                       incoming().keys().hasAll(['email', 'displayName', 'banned', 'banReason', 'ownerNotes', 'savingsGoalCents', 'totalIncomeCents', 'totalExpenseCents', 'transactionCount', 'paymentCount', 'personalTrackCount', 'personalSavedCents', 'lastActiveEpochMs', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['email', 'displayName', 'banned', 'banReason', 'ownerNotes', 'savingsGoalCents', 'totalIncomeCents', 'totalExpenseCents', 'transactionCount', 'paymentCount', 'personalTrackCount', 'personalSavedCents', 'lastActiveEpochMs', 'createdAt', 'updatedAt']) &&
+                       isValidCreateTimestamps(incoming()) &&
+                       isValidUserProfile(incoming()) && (
+                         isAdmin() ||
+                         (isOwner(userId) && incoming().banned == false && incoming().banReason == '' && incoming().ownerNotes == '')
+                       );
+
+      allow update: if isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       isValidUpdateTimestamps(incoming(), existing()) && (
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'banned', 'banReason', 'ownerNotes', 'savingsGoalCents', 'totalIncomeCents', 'totalExpenseCents', 'transactionCount', 'paymentCount', 'personalTrackCount', 'personalSavedCents', 'lastActiveEpochMs', 'updatedAt'])) ||
+                         (isOwner(userId) &&
+                          existing().banned == false &&
+                          incoming().banned == false &&
+                          incoming().banReason == existing().banReason &&
+                          incoming().ownerNotes == existing().ownerNotes &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'savingsGoalCents', 'totalIncomeCents', 'totalExpenseCents', 'transactionCount', 'paymentCount', 'personalTrackCount', 'personalSavedCents', 'lastActiveEpochMs', 'updatedAt']))
+                       );
+
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /payments/{paymentId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if isValidId(paymentId) && (isOwner(userId) || isAdmin());
+        allow delete: if isValidId(paymentId) && ((isOwner(userId) && isNotBanned()) || isAdmin());
+        allow create: if isValidId(paymentId) &&
+                         ((isOwner(userId) && isNotBanned()) || isAdmin()) &&
+                         incoming().keys().hasAll(['title', 'amountCents', 'dueDay', 'frequency', 'categoryId', 'kind', 'paid', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'amountCents', 'dueDay', 'frequency', 'categoryId', 'kind', 'paid', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidCreateTimestamps(incoming()) &&
+                         isValidPayment(incoming());
+        allow update: if isValidId(paymentId) &&
+                         ((isOwner(userId) && isNotBanned()) || isAdmin()) &&
+                         isValidPayment(incoming()) &&
+                         isValidUpdateTimestamps(incoming(), existing()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'amountCents', 'dueDay', 'frequency', 'categoryId', 'kind', 'paid', 'notes', 'updatedAt']);
+      }
+
+      match /transactions/{transactionId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if isValidId(transactionId) && (isOwner(userId) || isAdmin());
+        allow delete: if isValidId(transactionId) && ((isOwner(userId) && isNotBanned()) || isAdmin());
+        allow create: if isValidId(transactionId) &&
+                         ((isOwner(userId) && isNotBanned()) || isAdmin()) &&
+                         incoming().keys().hasAll(['title', 'amountCents', 'type', 'categoryId', 'paymentMethod', 'dateEpochMs', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'amountCents', 'type', 'categoryId', 'paymentMethod', 'dateEpochMs', 'notes', 'linkedPaymentId', 'createdAt', 'updatedAt']) &&
+                         isValidCreateTimestamps(incoming()) &&
+                         isValidTransaction(incoming());
+        allow update: if isValidId(transactionId) &&
+                         ((isOwner(userId) && isNotBanned()) || isAdmin()) &&
+                         isValidTransaction(incoming()) &&
+                         isValidUpdateTimestamps(incoming(), existing()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'amountCents', 'type', 'categoryId', 'paymentMethod', 'dateEpochMs', 'notes', 'linkedPaymentId', 'updatedAt']);
+      }
+
+      match /personal_tracks/{trackId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if isValidId(trackId) && (isOwner(userId) || isAdmin());
+        allow delete: if isValidId(trackId) && ((isOwner(userId) && isNotBanned()) || isAdmin());
+        allow create: if isValidId(trackId) &&
+                         ((isOwner(userId) && isNotBanned()) || isAdmin()) &&
+                         incoming().keys().hasAll(['title', 'targetCents', 'savedCents', 'notes', 'done', 'dueDateEpochMs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'targetCents', 'savedCents', 'notes', 'done', 'dueDateEpochMs', 'createdAt', 'updatedAt']) &&
+                         isValidCreateTimestamps(incoming()) &&
+                         isValidPersonalTrack(incoming());
+        allow update: if isValidId(trackId) &&
+                         ((isOwner(userId) && isNotBanned()) || isAdmin()) &&
+                         isValidPersonalTrack(incoming()) &&
+                         isValidUpdateTimestamps(incoming(), existing()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'targetCents', 'savedCents', 'notes', 'done', 'dueDateEpochMs', 'updatedAt']);
+      }
+
+      match /categories/{categoryId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if isValidId(categoryId) && (isOwner(userId) || isAdmin());
+        allow delete: if isValidId(categoryId) && ((isOwner(userId) && isNotBanned()) || isAdmin());
+        allow create: if isValidId(categoryId) &&
+                         ((isOwner(userId) && isNotBanned()) || isAdmin()) &&
+                         incoming().keys().hasAll(['name', 'kind', 'iconKey', 'colorHex', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['name', 'kind', 'iconKey', 'colorHex', 'createdAt', 'updatedAt']) &&
+                         isValidCreateTimestamps(incoming()) &&
+                         isValidCategory(incoming());
+        allow update: if isValidId(categoryId) &&
+                         ((isOwner(userId) && isNotBanned()) || isAdmin()) &&
+                         isValidCategory(incoming()) &&
+                         isValidUpdateTimestamps(incoming(), existing()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'kind', 'iconKey', 'colorHex', 'updatedAt']);
+      }
+
+      match /budgets/{budgetId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if isValidId(budgetId) && (isOwner(userId) || isAdmin());
+        allow delete: if isValidId(budgetId) && ((isOwner(userId) && isNotBanned()) || isAdmin());
+        allow create: if isValidId(budgetId) &&
+                         ((isOwner(userId) && isNotBanned()) || isAdmin()) &&
+                         incoming().keys().hasAll(['categoryId', 'limitCents', 'period', 'alertThresholdPct', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['categoryId', 'limitCents', 'period', 'alertThresholdPct', 'createdAt', 'updatedAt']) &&
+                         isValidCreateTimestamps(incoming()) &&
+                         isValidBudget(incoming());
+        allow update: if isValidId(budgetId) &&
+                         ((isOwner(userId) && isNotBanned()) || isAdmin()) &&
+                         isValidBudget(incoming()) &&
+                         isValidUpdateTimestamps(incoming(), existing()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['categoryId', 'limitCents', 'period', 'alertThresholdPct', 'updatedAt']);
+      }
+
+      match /settings/{settingId} {
+        allow list: if isOwner(userId) || isAdmin();
+        allow get: if settingId == 'preferences' && (isOwner(userId) || isAdmin());
+        allow delete: if settingId == 'preferences' && ((isOwner(userId) && isNotBanned()) || isAdmin());
+        allow create: if settingId == 'preferences' &&
+                         ((isOwner(userId) && isNotBanned()) || isAdmin()) &&
+                         incoming().keys().hasAll(['currencyCode', 'autoBackupReminderEnabled', 'lastBackupEpochMs', 'firstActivityEpochMs', 'reminderDaysInterval', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['currencyCode', 'autoBackupReminderEnabled', 'lastBackupEpochMs', 'firstActivityEpochMs', 'reminderDaysInterval', 'createdAt', 'updatedAt']) &&
+                         isValidCreateTimestamps(incoming()) &&
+                         isValidSettings(incoming());
+        allow update: if settingId == 'preferences' &&
+                         ((isOwner(userId) && isNotBanned()) || isAdmin()) &&
+                         isValidSettings(incoming()) &&
+                         isValidUpdateTimestamps(incoming(), existing()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['currencyCode', 'autoBackupReminderEnabled', 'lastBackupEpochMs', 'firstActivityEpochMs', 'reminderDaysInterval', 'updatedAt']);
+      }
+    }
+  }
+}
